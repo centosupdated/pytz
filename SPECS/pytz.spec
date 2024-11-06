@@ -1,35 +1,21 @@
-%if 0%{?fedora} || 0%{?rhel} >= 8
-%global with_python3 1
-%else
-%{!?python2_sitelib: %global python2_sitelib %(%{__python2} -c "from distutils.sysconfig import get_python_lib; print get_python_lib()")}
-%endif
-
-%if 0%{?rhel} > 7
-# Disable python2 build by default
-%bcond_with python2
-%else
-%bcond_without python2
-%endif
+# Allow build without test
+%bcond_without tests
 
 Name:           pytz
-Version:        2017.2
-Release:        9%{?dist}
+Version:        2024.1
+Release:        3%{?dist}
 Summary:        World Timezone Definitions for Python
 
-Group:          Development/Languages
 License:        MIT
 URL:            http://pytz.sourceforge.net/
-Source0:        https://pypi.io/packages/source/p/%{name}/%{name}-%{version}.zip
+Source:         %pypi_source
 # Patch to use the system supplied zoneinfo files
-Patch0:         pytz-zoneinfo.patch
+Patch:          pytz-zoneinfo.patch
 # https://bugzilla.redhat.com/1497572
-Patch1:         remove_tzinfo_test.patch
+Patch:          remove_tzinfo_test.patch
 
 BuildArch:      noarch
-%if %{with python2}
-BuildRequires:  python2-devel
-BuildRequires:  python2-pytest
-%endif # with python2
+BuildRequires:  tzdata
 
 %global _description\
 pytz brings the Olson tz database into Python. This library allows accurate\
@@ -42,95 +28,190 @@ Almost all (over 540) of the Olson timezones are supported.
 
 %description %_description
 
-%if %{with python2}
-%package -n python2-%{name}
-Summary: %summary
-Requires:       tzdata
-%{?python_provide:%python_provide python2-%{name}}
-# Remove before F30
-Provides: pytz%{?_isa} = %{version}-%{release}
-Obsoletes: pytz < %{version}-%{release}
 
-%description -n python2-%{name} %_description
-%endif # with python2
-
-%if 0%{?with_python3}
 %package -n python3-%{name}
-Summary:        World Timezone Definitions for Python
-Group:          Development/Languages
-BuildArch:      noarch
+Summary:        %summary
 BuildRequires:  python3-devel
+BuildRequires:  python3-setuptools
+%if %{with tests}
 BuildRequires:  python3-pytest
+%endif
 Requires:       tzdata
 
-%description -n python3-%{name}
-pytz brings the Olson tz database into Python. This library allows accurate
-and cross platform timezone calculations using Python 2.3 or higher. It
-also solves the issue of ambiguous times at the end of daylight savings,
-which you can read more about in the Python Library Reference
-(datetime.tzinfo).
+%description -n python3-%{name} %_description
 
-Almost all (over 540) of the Olson timezones are supported.
-%endif
 
 %prep
-%setup -q
-%patch0 -p1 -b .zoneinfo
-%patch1 -p1 -b .removeTest
+%autosetup -p1
 
 
 %build
-%if %{with python2}
-%py2_build
-%endif # with python2
-%if 0%{?with_python3}
 %py3_build
-%endif # with_python3
 
 
 %install
-%if %{with python2}
-%py2_install
-chmod +x %{buildroot}%{python2_sitelib}/pytz/*.py
-rm -r %{buildroot}%{python2_sitelib}/pytz/zoneinfo
-pathfix.py -pn -i %{__python2} %{buildroot}%{python2_sitelib}
-%endif # with python2
-
-%if 0%{?with_python3}
 %py3_install
 rm -r %{buildroot}%{python3_sitelib}/pytz/zoneinfo
-pathfix.py -pn -i %{__python3} %{buildroot}%{python3_sitelib}
-%endif # with_python3
 
 
+%if %{with tests}
 %check
-%if %{with python2}
-PYTHONPATH=%{buildroot}%{python2_sitelib} py.test-%{python2_version} -v
-%endif # with python2
-%if 0%{?with_python3}
-PYTHONPATH=%{buildroot}%{python3_sitelib} py.test-%{python3_version} -v
+%pytest -v
 %endif
 
-%if %{with python2}
-%files -n python2-%{name}
-%license LICENSE.txt
-%doc CHANGES.txt README.txt
-%{python2_sitelib}/pytz/
-%{python2_sitelib}/*.egg-info
-%endif # with python2
 
-%if 0%{?with_python3}
 %files -n python3-pytz
 %license LICENSE.txt
-%doc CHANGES.txt README.txt
+%doc README.rst
 %{python3_sitelib}/pytz/
-%{python3_sitelib}/*.egg-info
-%endif # with_python3
+%{python3_sitelib}/*.egg-info/
 
 
 %changelog
-* Fri Jun 22 2018 Charalampos Stratakis <cstratak@redhat.com> - 2017.2-9
-- Conditionalize the python2 subpackage
+* Fri Jul 19 2024 Fedora Release Engineering <releng@fedoraproject.org> - 2024.1-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_41_Mass_Rebuild
+
+* Fri Jun 07 2024 Python Maint <python-maint@redhat.com> - 2024.1-2
+- Rebuilt for Python 3.13
+
+* Fri Feb 02 2024 Gwyn Ciesla <gwync@protonmail.com> - 2024.1-1
+- 2024.1
+
+* Mon Jan 29 2024 Gwyn Ciesla <gwync@protonmail.com> - 2023.4-1
+- 2023.4
+
+* Fri Jan 26 2024 Fedora Release Engineering <releng@fedoraproject.org> - 2023.3.post1-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_40_Mass_Rebuild
+
+* Mon Jan 22 2024 Fedora Release Engineering <releng@fedoraproject.org> - 2023.3.post1-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_40_Mass_Rebuild
+
+* Tue Sep 05 2023 Gwyn Ciesla <gwync@protonmail.com> - 2023.3.post1-1
+- 2023.3.post1
+
+* Fri Jul 21 2023 Fedora Release Engineering <releng@fedoraproject.org> - 2023.3-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_39_Mass_Rebuild
+
+* Tue Jun 13 2023 Python Maint <python-maint@redhat.com> - 2023.3-2
+- Rebuilt for Python 3.12
+
+* Wed Mar 29 2023 Gwyn Ciesla <gwync@protonmail.com> - 2023.3-1
+- 2023.3
+
+* Mon Mar 27 2023 Gwyn Ciesla <gwync@protonmail.com> - 2023.2-1
+- 2023.2
+
+* Wed Mar 08 2023 Gwyn Ciesla <gwync@protonmail.com> - 2022.7.1-3
+- migrated to SPDX license
+
+* Fri Jan 20 2023 Fedora Release Engineering <releng@fedoraproject.org> - 2022.7.1-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_38_Mass_Rebuild
+
+* Tue Jan 17 2023 Gwyn Ciesla <gwync@protonmail.com> - 2022.7.1-1
+- 2022.7.1
+
+* Mon Dec 19 2022 Gwyn Ciesla <gwync@protonmail.com> - 2022.7-1
+- 2022.7
+
+* Thu Nov 10 2022 Miro Hrončok <mhroncok@redhat.com> - 2022.6-2
+- Run tests during build
+
+* Tue Nov 01 2022 Gwyn Ciesla <gwync@protonmail.com> - 2022.6-1
+- 2022.6
+
+* Tue Oct 18 2022 Gwyn Ciesla <gwync@protonmail.com> - 2022.5-1
+- 2022.5
+
+* Mon Oct 03 2022 Gwyn Ciesla <gwync@protonmail.com> - 2022.4-1
+- 2022.4
+
+* Fri Aug 12 2022 Gwyn Ciesla <gwync@protonmail.com> - 2022.2-1
+- 2022.2
+
+* Fri Jul 22 2022 Fedora Release Engineering <releng@fedoraproject.org> - 2022.1-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_37_Mass_Rebuild
+
+* Mon Jun 13 2022 Python Maint <python-maint@redhat.com> - 2022.1-2
+- Rebuilt for Python 3.11
+
+* Mon Mar 21 2022 Gwyn Ciesla <gwync@protonmail.com> - 2022.1-1
+- 2022.1
+
+* Fri Jan 21 2022 Fedora Release Engineering <releng@fedoraproject.org> - 2021.3-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_36_Mass_Rebuild
+
+* Mon Oct 04 2021 Gwyn Ciesla <gwync@protonmail.com> - 2021.3-1
+- 2021.3
+
+* Fri Jul 23 2021 Fedora Release Engineering <releng@fedoraproject.org> - 2021.1-4
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_35_Mass_Rebuild
+
+* Wed Jun 02 2021 Python Maint <python-maint@redhat.com> - 2021.1-3
+- Rebuilt for Python 3.10
+
+* Tue Mar 16 2021 Miro Hrončok <mhroncok@redhat.com> - 2021.1-2
+- Always close the zone.tab file
+
+* Mon Feb 01 2021 Gwyn Ciesla <gwync@protonmail.com> - 2021.1-1
+- 2021.1
+
+* Wed Jan 27 2021 Fedora Release Engineering <releng@fedoraproject.org> - 2020.5-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_34_Mass_Rebuild
+
+* Thu Dec 24 2020 Gwyn Ciesla <gwync@protonmail.com> - 2020.5-1
+- 2020.5
+
+* Mon Dec 21 2020 Miro Hrončok <mhroncok@redhat.com> - 2020.4-3
+- Disable Python 2 in Fedora 34+
+
+* Wed Nov 25 2020 Miro Hrončok <mhroncok@redhat.com> - 2020.4-2
+- Disable Python 2 in ELN
+
+* Mon Nov 02 2020 Gwyn Ciesla <gwync@protonmail.com> - 2020.4-1
+- 2020.4
+
+* Wed Jul 29 2020 Fedora Release Engineering <releng@fedoraproject.org> - 2020.1-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_33_Mass_Rebuild
+
+* Fri May 22 2020 Miro Hrončok <mhroncok@redhat.com> - 2020.1-2
+- Rebuilt for Python 3.9
+
+* Tue Apr 28 2020 Gwyn Ciesla <gwync@protonmail.com> - 2020.1-1
+- 2020.1
+
+* Thu Jan 30 2020 Fedora Release Engineering <releng@fedoraproject.org> - 2019.3-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_32_Mass_Rebuild
+
+* Mon Oct 07 2019 Gwyn Ciesla <gwync@protonmail.com> - 2019.3-1
+- 2019.3
+
+* Thu Oct 03 2019 Miro Hrončok <mhroncok@redhat.com> - 2019.2-3
+- Rebuilt for Python 3.8.0rc1 (#1748018)
+
+* Thu Aug 15 2019 Miro Hrončok <mhroncok@redhat.com> - 2019.2-2
+- Rebuilt for Python 3.8
+
+* Wed Jul 31 2019 Gwyn Ciesla <gwync@protonmail.com> - 2019.2-1
+- 2019.2
+
+* Fri Jul 26 2019 Gwyn Ciesla <gwync@protonmail.com> - 2019.1-1
+- 2019.1
+
+* Tue Mar 12 2019 Miro Hrončok <mhroncok@redhat.com> - 2018.9-1
+- Update to 2018.9
+- Remove leapseconds from pytz.all_timezones (#1642003)
+
+* Sat Feb 02 2019 Fedora Release Engineering <releng@fedoraproject.org> - 2018.5-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_30_Mass_Rebuild
+
+* Thu Aug 23 2018 Miro Hrončok <mhroncok@redhat.com> - 2018.5-1
+- Update to 2018.5 (#1508227)
+
+* Sat Jul 14 2018 Fedora Release Engineering <releng@fedoraproject.org> - 2017.2-10
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_29_Mass_Rebuild
+
+* Thu Jun 14 2018 Miro Hrončok <mhroncok@redhat.com> - 2017.2-9
+- Rebuilt for Python 3.7
 
 * Wed May 23 2018 Miro Hrončok <mhroncok@redhat.com> - 2017.2-8
 - Fix ambiguous shebangs
